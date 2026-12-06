@@ -1,0 +1,1199 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=2048, initial-scale=1.0">
+  <title>Collaborative Video Editor — 2048×1536 Reference</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 2048px;
+      height: 1536px;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: transparent;
+      color: #f4f4f8;
+      -webkit-font-smoothing: antialiased;
+    }
+    .canvas-stage {
+      position: relative;
+      width: 2048px;
+      height: 1536px;
+      overflow: hidden;
+    }
+    .ambient-backdrop {
+      position: absolute;
+      inset: -40px;
+      width: 2128px;
+      height: 1616px;
+      object-fit: cover;
+      filter: blur(44px) saturate(1.05);
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+    .app-window {
+      position: absolute;
+      left: 115px;
+      top: 115px;
+      width: 1818px;
+      height: 1280px;
+      background-color: #0b0b0f;
+      border-radius: 25px;
+      padding: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 42px 100px rgba(0, 0, 0, 0.62), 0 10px 30px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .panel {
+      background-color: #141419;
+      border: 1px solid rgba(255, 255, 255, 0.065);
+      border-radius: 18px;
+    }
+    /* Top Toolbar */
+    .toolbar {
+      height: 92px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+    }
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-outline {
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #e5e5ec;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    .btn-back {
+      padding: 0 18px 0 14px;
+    }
+    .btn-sq {
+      width: 44px;
+      padding: 0;
+    }
+    .toolbar-center {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .tool-item {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #d6d6e0;
+      border: 1px solid transparent;
+    }
+    .tool-item.active {
+      background: linear-gradient(135deg, #3b326d 0%, #241e47 100%);
+      border: 1px solid rgba(155, 138, 255, 0.35);
+      color: #ffffff;
+    }
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-export {
+      padding: 0 20px;
+      font-size: 15px;
+      color: #f1f1f6;
+    }
+
+    /* Main Workspace Grid */
+    .workspace-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 357px 1058px 359px;
+      grid-template-rows: 744px 400px;
+      gap: 11px;
+      min-height: 0;
+    }
+
+    /* Left Media Panel */
+    .media-panel {
+      grid-column: 1;
+      grid-row: 1;
+      padding: 20px 18px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+    .panel-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .panel-title {
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: #f5f5f8;
+    }
+    .btn-add-media {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 13px;
+      font-weight: 500;
+      color: #f0f0f6;
+      cursor: pointer;
+    }
+    .btn-add-media:hover { background: rgba(255, 255, 255, 0.1); }
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .search-box {
+      flex: 1;
+      height: 40px;
+      border-radius: 11px;
+      background: #18181f;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 12px;
+      color: #9696a4;
+      font-size: 14px;
+    }
+    .media-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .media-card {
+      position: relative;
+      border-radius: 13px;
+      overflow: hidden;
+      background: #1b1b22;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: border-color 120ms ease;
+    }
+    .media-card.active {
+      border: 2px solid #ffffff;
+    }
+    .media-card-img-wrap {
+      position: relative;
+      width: 100%;
+      height: 104px;
+      overflow: hidden;
+    }
+    .media-card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .duration-badge {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(20, 20, 26, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 11.5px;
+      color: #f0f0f5;
+      font-variant-numeric: tabular-nums;
+    }
+    .clip-check-btn {
+      position: absolute;
+      right: 8px;
+      top: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(14, 14, 20, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .clip-check-btn.checked {
+      background: #6d28d9;
+      border-color: #a78bfa;
+    }
+    .media-card-footer {
+      padding: 8px 10px;
+      background: rgba(24, 24, 30, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .media-card-title {
+      font-size: 13px;
+      color: #ececf4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .detected-pill {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: rgba(167, 139, 250, 0.12);
+      border: 1px solid rgba(167, 139, 250, 0.28);
+      color: #d6ccff;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Center Video Preview */
+    .preview-panel {
+      grid-column: 2;
+      grid-row: 1;
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #111519;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .preview-controls {
+      position: absolute;
+      left: 26px;
+      right: 26px;
+      bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ctrl-pill {
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(26, 26, 34, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 12px;
+      color: #f2f2f7;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ctrl-scrubber {
+      flex: 1;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(42, 42, 50, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      position: relative;
+    }
+    .scrubber-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.25);
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .scrubber-fill {
+      width: 74%;
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #b59bff 0%, #9b7dff 100%);
+    }
+    .scrubber-tick {
+      position: absolute;
+      width: 2px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.45);
+      border-radius: 1px;
+    }
+    .scrubber-thumb {
+      position: absolute;
+      left: 74%;
+      transform: translateX(-50%);
+      width: 30px;
+      height: 18px;
+      border-radius: 9999px;
+      background: rgba(205, 195, 235, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .scrubber-thumb span {
+      width: 1.5px;
+      height: 8px;
+      background: #2b2738;
+      border-radius: 1px;
+    }
+
+    /* Bottom Timeline (Spans cols 1-2) */
+    .timeline-area {
+      grid-column: 1 / 3;
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-height: 0;
+    }
+    .ruler-row {
+      height: 74px;
+      display: grid;
+      grid-template-columns: 164px 1fr;
+      gap: 11px;
+      flex-shrink: 0;
+    }
+    .timecode-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 400;
+      color: #f0f0f5;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+    .ruler-track {
+      position: relative;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      padding: 0 4px;
+    }
+    .ruler-marks {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #a6a6b4;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .dot-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 10px;
+    }
+    .dot-group i {
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 9999px;
+      background: #5c5c69;
+      display: block;
+    }
+
+    .tracks-row {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 164px 1fr;
+      gap: 11px;
+      min-height: 0;
+    }
+    .track-controls {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      padding: 20px 12px;
+    }
+    .track-ctrl-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      color: #a4a4b2;
+    }
+    .tracks-canvas {
+      position: relative;
+      overflow: hidden;
+      padding: 18px 0 18px 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    /* Track Layer 1: Text & Effect */
+    .fx-layer {
+      position: relative;
+      height: 48px;
+      display: flex;
+      align-items: center;
+    }
+    .fx-pill {
+      position: absolute;
+      height: 44px;
+      border-radius: 12px;
+      background: #1d1d24;
+      border: 1.5px dashed rgba(167, 139, 250, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 12px;
+      font-size: 13.5px;
+      color: #e4e4ec;
+      white-space: nowrap;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+    }
+    .fx-pill.generated {
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .fx-pill.active {
+      border-color: #ffffff;
+      border-style: solid;
+      background: #252236;
+    }
+    .outline-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #b4b4c6;
+      flex-shrink: 0;
+    }
+    /* Track Layer 2: Video Clips */
+    .video-layer {
+      position: relative;
+      height: 92px;
+      display: flex;
+      align-items: center;
+    }
+    .clip-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 76px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #1c1c23;
+    }
+    .clip-group img {
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .clip-group-selected {
+      position: relative;
+      height: 84px;
+      padding: 4px 14px;
+      background: #ffffff;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .clip-group-selected img {
+      width: 118px;
+      height: 74px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+    .sel-handle {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 24px;
+      border-radius: 2px;
+      background: #111116;
+    }
+    .sel-handle.left { left: 6px; }
+    .sel-handle.right { right: 6px; }
+
+    /* Track Layer 3: Audio */
+    .audio-layer {
+      position: relative;
+      height: 52px;
+      display: flex;
+      align-items: center;
+    }
+    .audio-pill {
+      position: absolute;
+      height: 44px;
+      border-radius: 12px;
+      background: #1d1d24;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 12px;
+      overflow: hidden;
+    }
+    .mic-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #c9c9d4;
+    }
+
+    /* Right Inspector Column */
+    .inspector-col {
+      grid-column: 3;
+      grid-row: 1 / 3;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      position: relative;
+      min-height: 0;
+    }
+    .inspector-tabs {
+      height: 60px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .insp-tab {
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #b4b4c2;
+    }
+    .insp-tab.active {
+      background: linear-gradient(135deg, #3c336e 0%, #241e46 100%);
+      border: 1px solid rgba(155, 138, 255, 0.35);
+      color: #ffffff;
+    }
+    .mood-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .mood-chip {
+      height: 36px;
+      border-radius: 10px;
+      background: #1a1a22;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+      color: #c8c8d6;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .mood-chip.active {
+      background: #2b2246;
+      border-color: #a78bfa;
+      color: #ffffff;
+    }
+    .curves-card {
+      padding: 18px 0 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+      flex: 1;
+      height: 100%;
+    }
+    .bottom-dock-bar {
+      height: 46px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .bottom-dock-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 11px;
+      min-height: 0;
+    }
+    .ai-thread {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .ai-bubble {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: rgba(167, 139, 250, 0.08);
+      border: 1px solid rgba(167, 139, 250, 0.24);
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e9e6f8;
+    }
+    .curves-header {
+      padding: 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .curves-subtabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: #9e9eac;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 9px;
+    }
+    .curves-subtabs button {
+      background: none;
+      border: none;
+      color: inherit;
+      font-family: inherit;
+      font-size: inherit;
+      cursor: pointer;
+      padding: 0;
+      position: relative;
+    }
+    .curves-subtabs button.active {
+      color: #ffffff;
+    }
+    .curves-subtabs button.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -10px;
+      height: 2px;
+      background: #9f7aea;
+      border-radius: 2px;
+    }
+    .assistant-card {
+      flex: 1;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #141419 42%, #1d1826 78%, #1c1f29 100%);
+    }
+    .assistant-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+      width: 100%;
+    }
+    .assistant-item:hover {
+      background: rgba(167, 139, 250, 0.09);
+      border-color: rgba(167, 139, 250, 0.35);
+    }
+    .assistant-icon-box {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #d6d6e2;
+    }
+    .direction-textarea {
+      width: 100%;
+      min-height: 92px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #f2f2f8;
+      resize: none;
+    }
+    .btn-gen-cut {
+      width: 100%;
+      height: 42px;
+      border-radius: 11px;
+      background: #6d28d9;
+      border: 1px solid rgba(196, 181, 253, 0.35);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-gen-cut:hover { background: #5b21b6; }
+  </style>
+</head>
+<body>
+  <div class="canvas-stage">
+    <!-- Dark Editor Application Window (1818 x 1280 at x115, y115) -->
+    <div class="app-window">
+
+      <!-- TOP TOOLBAR (92px) -->
+      <header class="panel toolbar">
+        <!-- Left: Back, Undo, Redo -->
+        <div class="toolbar-left">
+          <div class="btn-outline btn-back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
+            <span>Back</span>
+          </div>
+          <div class="btn-outline btn-sq" aria-label="Undo">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path></svg>
+          </div>
+          <div class="btn-outline btn-sq" aria-label="Redo">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"></path><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"></path></svg>
+          </div>
+        </div>
+
+        <!-- Center: Pointer (active), T, Shapes, Image, Concentric -->
+        
+
+        <!-- Right: Play, Export -->
+        <div class="toolbar-right">
+          <div class="btn-outline btn-sq" aria-label="Play">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+          </div>
+          <div class="btn-outline btn-export">Export</div>
+        </div>
+      </header>
+
+      <!-- MAIN WORKSPACE GRID -->
+      <div class="workspace-grid">
+
+        <!-- LEFT MEDIA LIBRARY (357 x 744) -->
+        <aside class="panel media-panel" aria-label="Project media">
+          <div class="panel-header-row">
+            <h1 class="panel-title">Project media</h1>
+            <button type="button" class="btn-add-media" onclick="alert(&#39;Select MP4, MOV, or ProRes clips to add to Tidal Bloom.&#39;)">+ Add media</button>
+          </div>
+
+          <div class="search-row">
+            <div class="search-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+              <span>Search clips</span>
+            </div>
+            <div class="btn-outline btn-sq" style="height:40px;width:40px;" aria-label="Filter">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><polygon points="3 5 21 5 14 13.5 14 19 10 21 10 13.5 3 5"></polygon></svg>
+            </div>
+          </div>
+
+          <div id="project-media-list" class="media-list"><div class="media-card ">
+          <div class="media-card-img-wrap">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBvLc2cNqkWYFkKDKAb03mHaOWVshVh_dIV1hmNa3wz5UsjUFYEhXn27k8CumbP6e8pNhgk_Q7m76sDZUeIgmIHvtPzsZP7UxXKoDqpp02wWZP5RJsCrphbXEk5fslKZxaU0ZjsTRJVjFH-CUy9LiPLG8Z8kXJ6LmFfVln3lvtXuDSH23xZVpSA9N9EHWvx1szw8Z8WGocDaVON6Hi3IoQqn8EQbniTq-r81w9Jsd3DffXJ4hQLKmavCFwVt0KGMg" alt="Beneath the Surface.mp4">
+            <span class="duration-badge">00:42</span>
+            <button type="button" class="clip-check-btn checked" aria-label="Include Beneath the Surface.mp4" onclick="event.stopPropagation(); toggleMediaCheck(&#39;c1&#39;)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+          </div>
+          <div class="media-card-footer">
+            <span class="media-card-title">Beneath the Surface.mp4</span>
+            <span class="detected-pill">Detected · Calm</span>
+          </div>
+        </div><div class="media-card active">
+          <div class="media-card-img-wrap">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCViFqqd4unpvK7SW81Qo7HWtBMEA3X6DWDP9YUGQAbMoxsdp_71KuOgM2U57Z7z83grwVRa6duD7DrYCSkxGA_rIyyAExDrmTX_4Y8X7R3Ah_xdROJb4QEClgMhbmg0SJc6njwcaTyOdJgXoOF23HrV0PkarcRFFoLB8g7M3yDP15VDWzk-xUd7adalUf4oZqa6NZjFjQg0-yMasUw8WC1OmG_LdvRfTYLd30iCjjHkf74wPlninbSoUIxxW9SPO8" alt="Among the Jellies.mp4">
+            <span class="duration-badge">00:58</span>
+            <button type="button" class="clip-check-btn checked" aria-label="Include Among the Jellies.mp4" onclick="event.stopPropagation(); toggleMediaCheck(&#39;c2&#39;)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+          </div>
+          <div class="media-card-footer">
+            <span class="media-card-title">Among the Jellies.mp4</span>
+            <span class="detected-pill">Detected · Wonder</span>
+          </div>
+        </div><div class="media-card ">
+          <div class="media-card-img-wrap">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA9CE7ZhRzg0Bykmu2beh_tg1eSLwKy65SAG0UMoWaJWpsOfAr0K0muuPBdJlsI49nt4uplX4LalxrLsPx9R4vhKZfegNoa9JDwiprfVmdE1-3YgijBqD4F4pYQ5bPSnOnOFMfruvZpf09lZslM906S9pMIlfowAkXYKiFQb8sxe_tFRwsqE2dct2d9LRNtQFocC_d2RpiUY-_a_TpNe4XFy1VQqmYR1b7n1Abn48HBt4Tk0AayAEUQjQUPvtYW1A" alt="Drifting Figure.mp4">
+            <span class="duration-badge">01:04</span>
+            <button type="button" class="clip-check-btn checked" aria-label="Include Drifting Figure.mp4" onclick="event.stopPropagation(); toggleMediaCheck(&#39;c3&#39;)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+          </div>
+          <div class="media-card-footer">
+            <span class="media-card-title">Drifting Figure.mp4</span>
+            <span class="detected-pill">Detected · Dreamy</span>
+          </div>
+        </div><div class="media-card ">
+          <div class="media-card-img-wrap">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBCyZC1tHKLviUmQTHFihSFteWUtxIV0qRH5jXd6kI4W_7CGvx3-Ix2qznXEzw9tMYPRJyJ6lE4xu9i1z74BLRJYEdCL4jKcPjqP3Vg2tlPjZJIQqB_6n6G82TpijfeNDjhVUsaHsVpHzZ-JDkMUMizlgE9dJzJ6Ac1tcW39tOuvze0aHOlvZeWT7HGMMxhg12wiIyJr6FNKNePbH4G0azhVTrCoFh9jxsb9EvgxEI-XFpXxK-o0Hq5SaE" alt="Last Light.mp4">
+            <span class="duration-badge">00:42</span>
+            <button type="button" class="clip-check-btn checked" aria-label="Include Last Light.mp4" onclick="event.stopPropagation(); toggleMediaCheck(&#39;c4&#39;)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+          </div>
+          <div class="media-card-footer">
+            <span class="media-card-title">Last Light.mp4</span>
+            <span class="detected-pill">Detected · Quiet</span>
+          </div>
+        </div></div>
+        </aside>
+
+        <!-- CENTER VIDEO PREVIEW (1058 x 744) -->
+        <section class="preview-panel">
+          <img id="main-preview-img" src="https://lh3.googleusercontent.com/aida/ALJJyrARIn7f2YDKf_ouqfDpHjdqEqeNtI6gk-e6Nqdoac-PPar2GGi_ft80X2Is0XyNN8F1m0fRJuvlZUi11VMDtgO6sZedJ0R0tBtRDU2zS3EGWtdzVzmMOV7LmJNZyh4lKjEvVSby4fgklDsS-zElRPIjhgShEe4zngZ50aDjUUqt7ZgdSBc3No0Mu4ehvtCJSn9ZF7eKAFnNL6-peW7qME-d4ERIVFsC8bsrkt38eDek8_3DJrSEOzjwRJt9y6Fq3fQ" alt="Underwater jellyfish scene" class="preview-img" data-stitch-original-src="476c25181d03a603===../../images/editor_main_underwater.jpg">
+
+          <div class="preview-controls">
+            <!-- Group 1: Pause, Timecode, Muted Speaker -->
+            <div class="ctrl-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+              <span id="preview-timecode">00:14 <span style="color:#c4c4d4;">/ 00:30</span></span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line></svg>
+            </div>
+
+            <!-- Group 2: Loop, Fast Backward, Fast Forward -->
+            <div class="ctrl-pill">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="M7 22l-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><polygon points="11 19 2 12 11 5 11 19"></polygon><polygon points="22 19 13 12 22 5 22 19"></polygon></svg>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"></polygon><polygon points="2 19 11 12 2 5 2 19"></polygon></svg>
+            </div>
+
+            <!-- Group 3: Segmented Scrubber -->
+            <div class="ctrl-scrubber">
+              <div class="scrubber-track">
+                <div class="scrubber-fill" style="width:47%;"></div>
+                <div class="scrubber-tick" style="left:27%;"></div>
+                <div class="scrubber-tick" style="left:73%;"></div>
+                <div class="scrubber-thumb" style="left:47%;">
+                  <span></span><span></span><span></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Group 4: Fullscreen -->
+            <div class="ctrl-pill">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- BOTTOM AREA: TIMELINE COLLAPSED -> MOOD PRESETS + EMOTIONAL ARC (Cols 1-2, 400px high) -->
+        <section class="timeline-area" aria-label="Mood presets and emotional arc">
+          <!-- Collapse / Switch Header Bar -->
+          <div class="panel bottom-dock-bar">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span style="font-size:14px;font-weight:500;color:#ffffff;">Mood &amp; emotional arc</span>
+              <span class="outline-tag" style="color:#d6ccff;background:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.28);">Timeline collapsed</span>
+            </div>
+            <button type="button" class="btn-add-media" style="height:30px;font-size:12.5px;" onclick="alert(&#39;Expand Story outline timeline&#39;)">Show timeline</button>
+          </div>
+
+          <!-- Side-by-side Mood Presets + Emotional Arc -->
+          <div class="bottom-dock-grid">
+            <!-- Left: Mood presets -->
+            <div class="panel mood-card" style="height:100%;justify-content:space-between;">
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:baseline;justify-content:space-between;">
+                  <span style="font-size:20px;font-weight:400;color:#f4f4f8;">Mood presets</span>
+                  <span style="font-size:12px;color:#c4c4d4;">Overall tone</span>
+                </div>
+                <div id="mood-grid" class="mood-grid"><button type="button" class="mood-chip active"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Calm</span></button><button type="button" class="mood-chip active"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Dreamy</span></button><button type="button" class="mood-chip "><span>Warm</span></button><button type="button" class="mood-chip "><span>Curious</span></button><button type="button" class="mood-chip "><span>Tense</span></button><button type="button" class="mood-chip "><span>Uplifting</span></button></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid rgba(255,255,255,0.07);font-size:12.5px;color:#b4b4c4;">
+                <span id="mood-selected-summary">Selected: Calm, Dreamy</span>
+                <button type="button" onclick="clearMoods()" style="background:none;border:none;color:#a78bfa;font-family:inherit;font-size:12.5px;cursor:pointer;">Clear</button>
+              </div>
+            </div>
+
+            <!-- Right: Emotional arc (Wide Interactive Target intensity curve) -->
+            <div class="panel curves-card">
+              <div class="curves-header">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <div style="display:flex;align-items:baseline;gap:12px;">
+                    <span style="font-size:20px;font-weight:400;color:#f4f4f8;">Emotional arc</span>
+                    <span style="font-size:12px;color:#a78bfa;font-weight:500;">Target intensity</span>
+                  </div>
+                  <span id="arc-readout" style="font-size:12px;color:#c4c4d4;font-variant-numeric:tabular-nums;">Peak 00:15 · 78%</span>
+                </div>
+                <div class="curves-subtabs" style="justify-content:flex-start;gap:28px;">
+                  <button type="button" onclick="setArcPreset(&#39;gentle&#39;, this)">Gentle rise</button>
+                  <button type="button" class="active" onclick="setArcPreset(&#39;midpoint&#39;, this)">Midpoint peak</button>
+                  <button type="button" onclick="setArcPreset(&#39;release&#39;, this)">Slow release</button>
+                </div>
+              </div>
+
+              <!-- Wide Interactive Curves Graph -->
+              <div style="position:relative;flex:1;width:100%;">
+                <svg id="arc-svg" viewBox="0 0 960 220" preserveAspectRatio="none" style="width:100%;height:100%;display:block;cursor:crosshair;">
+                  <defs>
+                    <pattern id="hatchPattern" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                      <line x1="0" y1="0" x2="0" y2="8" stroke="#7d64a8" stroke-width="1.3" stroke-opacity="0.55"></line>
+                    </pattern>
+                    <clipPath id="arcAreaClip">
+                      <path id="arc-clip-path" d="M 0 172 C 180 172, 330 52, 480 52 C 630 52, 780 162, 960 162 L 960 220 L 0 220 Z"></path>
+                    </clipPath>
+                  </defs>
+                  <!-- Subtle grid -->
+                  <line x1="0" y1="110" x2="960" y2="110" stroke="rgba(255,255,255,0.08)" stroke-width="1"></line>
+                  <line x1="480" y1="0" x2="480" y2="220" stroke="rgba(255,255,255,0.08)" stroke-width="1"></line>
+                  <!-- Hatched fill under main curve -->
+                  <rect id="arc-hatch-rect" x="0" y="0" width="480" height="220" fill="url(#hatchPattern)" clip-path="url(#arcAreaClip)"></rect>
+                  <!-- Secondary baseline -->
+                  <path d="M 0 176 C 240 174, 420 120, 640 134 C 780 144, 880 156, 960 162" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.2"></path>
+                  <!-- Main Target intensity curve -->
+                  <path id="arc-main-path" d="M 0 172 C 180 172, 330 52, 480 52 C 630 52, 780 162, 960 162" fill="none" stroke="#a68bf0" stroke-width="2.4"></path>
+                  <!-- Vertical reference line at peak -->
+                  <line id="arc-peak-line" x1="480" y1="0" x2="480" y2="220" stroke="rgba(255,255,255,0.28)" stroke-width="1"></line>
+                  <!-- Draggable white peak control point -->
+                  <circle id="arc-peak-dot" cx="480" cy="52" r="6" fill="#ffffff" stroke="#6d28d9" stroke-width="2.2"></circle>
+                </svg>
+                <!-- Axis labels -->
+                <span style="position:absolute;left:14px;top:8px;font-size:11px;color:#c8c8d8;pointer-events:none;">Intense</span>
+                <span style="position:absolute;left:14px;bottom:24px;font-size:11px;color:#c8c8d8;pointer-events:none;">Subtle</span>
+                <div style="position:absolute;left:14px;right:14px;bottom:6px;display:flex;justify-content:space-between;font-size:11px;color:#c8c8d8;font-variant-numeric:tabular-nums;pointer-events:none;">
+                  <span>00:00</span>
+                  <span>00:15</span>
+                  <span>00:30</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT INSPECTOR COLUMN (359px, full height -> Expanded AI Creative Direction) -->
+        <aside class="inspector-col">
+          <!-- Top Tabs: Emotion / Pacing / Export -->
+          
+
+          <!-- Expanded AI Creative Direction Dialog (fills full remaining height) -->
+          <div class="panel assistant-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:12px;color:#a78bfa;font-weight:500;">Creative direction</span>
+              <span style="font-size:12px;color:#c4c4d4;">Tidal Bloom</span>
+            </div>
+
+            <div style="font-size:25px;font-weight:400;line-height:1.25;letter-spacing:-0.02em;color:#f5f5f8;">How should this cut feel?</div>
+
+            <!-- AI Director Thread / Suggestion Preview -->
+            <div class="ai-thread">
+              <div class="ai-bubble">
+                <div style="font-size:11.5px;font-weight:500;color:#c4b5fd;margin-bottom:4px;">AI Director · Rough cut plan</div>
+                Opening with <strong style="color:#ffffff;font-weight:500;">Beneath the Surface.mp4</strong> (00:00–00:08) for a quiet descent, peaking at <strong style="color:#ffffff;font-weight:500;">00:15</strong> when the first jellyfish enters in <strong style="color:#ffffff;font-weight:500;">Among the Jellies.mp4</strong>, and settling into <strong style="color:#ffffff;font-weight:500;">Last Light.mp4</strong>.
+              </div>
+
+              <!-- 3 Clickable Writing Prompts -->
+              <div style="display:flex;flex-direction:column;gap:9px;margin-top:4px;">
+                <button type="button" class="assistant-item" onclick="appendDirectionPrompt(&#39;Start with a quiet descent beneath the surface.&#39;)">
+                  <div class="assistant-icon-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14"></path></svg>
+                  </div>
+                  <div>
+                    <div style="font-size:13.5px;color:#f0f0f6;">Set the opening mood</div>
+                    <div style="font-size:11.5px;color:#a2a2b4;">Anchor the first 8 seconds</div>
+                  </div>
+                </button>
+
+                <button type="button" class="assistant-item" onclick="appendDirectionPrompt(&#39;Let the first jellyfish bring a moment of wonder.&#39;)">
+                  <div class="assistant-icon-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+                  </div>
+                  <div>
+                    <div style="font-size:13.5px;color:#f0f0f6;">Describe a turning point</div>
+                    <div style="font-size:11.5px;color:#a2a2b4;">Tie intensity to a visual cue</div>
+                  </div>
+                </button>
+
+                <button type="button" class="assistant-item" onclick="appendDirectionPrompt(&#39;Then settle into a calm ending.&#39;)">
+                  <div class="assistant-icon-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"></circle><path d="M8 12h8"></path></svg>
+                  </div>
+                  <div>
+                    <div style="font-size:13.5px;color:#f0f0f6;">Shape the ending</div>
+                    <div style="font-size:11.5px;color:#a2a2b4;">Control how the cut resolves</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Multi-line Direction Textarea + Generate Rough Cut -->
+            <div style="display:flex;flex-direction:column;gap:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+              <textarea id="direction-textarea" class="direction-textarea" style="min-height:112px;" aria-label="Creative direction notes">Start with a quiet descent. Let the first jellyfish bring a moment of wonder, then settle into a calm ending.</textarea>
+              <button id="generate-rough-btn" type="button" class="btn-gen-cut" onclick="this.textContent=&#39;Rough cut updated&#39;">Generate rough cut</button>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </div>
+
+  <script data-stitch-original-script="735acaf69793f185===../../images/tidal_beneath_surface.jpg|||476c25181d03a603===../../images/editor_main_underwater.jpg|||09afaa5dd883bbdb===../../images/tidal_drifting_figure.jpg|||f84cfebf938cee42===../../images/tidal_last_light.jpg">
+    const mediaClips = [
+      { id: 'c1', name: 'Beneath the Surface.mp4', dur: '00:42', detected: 'Detected · Calm', img: 'https://lh3.googleusercontent.com/aida/ALJJyrC46domLA4F0WnBKr5jkZ4cldgSMlPDCMY4VWVUuJVI-og_Nm_98yapBOMuCUEmVV11wTBj2B-0w2yMFOIEHURQNObfIqUCOoGEVpj3SqT97osCSd2JD7QlUz20LlY5PJ50S3TUxUAxLyarbTFuEP-WJ6__RqZBrgKZ_Qj6gnG4lCmwWtny2tWc75CCYT0Ilh_5MVVhSfRwX2HmaK8YXu_tTHwidKIxbtjKAV4jx3R5CK-s1es4V1U9I_98M3Y_3Q', checked: true },
+      { id: 'c2', name: 'Among the Jellies.mp4', dur: '00:58', detected: 'Detected · Wonder', img: 'https://lh3.googleusercontent.com/aida/ALJJyrARIn7f2YDKf_ouqfDpHjdqEqeNtI6gk-e6Nqdoac-PPar2GGi_ft80X2Is0XyNN8F1m0fRJuvlZUi11VMDtgO6sZedJ0R0tBtRDU2zS3EGWtdzVzmMOV7LmJNZyh4lKjEvVSby4fgklDsS-zElRPIjhgShEe4zngZ50aDjUUqt7ZgdSBc3No0Mu4ehvtCJSn9ZF7eKAFnNL6-peW7qME-d4ERIVFsC8bsrkt38eDek8_3DJrSEOzjwRJt9y6Fq3fQ', checked: true },
+      { id: 'c3', name: 'Drifting Figure.mp4', dur: '01:04', detected: 'Detected · Dreamy', img: 'https://lh3.googleusercontent.com/aida/ALJJyrClBOOJn9YwFlAuQ7EuILrpQJJbBZH7GsdwrAN0ctHvSohlzb_5zrTapu3ReMHfFWO-hN8iao2ObLfKoNBjNM9GRH2vfZPrm-KsL7G8mg8VQfuPeEXe4_g237IfdcNE5eSmNuJOqiibizXWCenFwqePxDS679Pr43ExsVU-rqk6yHw0-FvYiQ1uOg-ysE4wT4lFF13NmvxSLgy1p5bAbo-QWMqbW6C9gfb6flWVtR_EvMFxCTqmO0SebOkTSAI59g', checked: true },
+      { id: 'c4', name: 'Last Light.mp4', dur: '00:42', detected: 'Detected · Quiet', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDc6Whytkxg8FErdb3g3qpq2XkRCP07L_w-7SzyCeRjLZwsrJH_l2gtT1VGQM-O-r4b5B_3i0aIDe269Ye6G1BRDUyXdKnm71y1aJgCgj2czWrm-MiO_Z7z_jufkWcXdWIWptq2npcIMytcxasqkBPz42ASLauhMvQaKdGWUCvrEVlPIPOZVGY27sE5YBJ_edUNVNaYpufDf4FgEKq0U2Xle7Amo5EHh3XRQ8TTSrHrW3KXowlk3dHsbYo', checked: true }
+    ];
+    let activeClipId = 'c2';
+
+    const moodOptions = ['Calm', 'Dreamy', 'Warm', 'Curious', 'Tense', 'Uplifting'];
+    const selectedMoods = new Set(['Calm', 'Dreamy']);
+
+    function renderMedia() {
+      const list = document.getElementById('project-media-list');
+      list.innerHTML = '';
+      mediaClips.forEach(c => {
+        const card = document.createElement('div');
+        card.className = `media-card ${c.id === activeClipId ? 'active' : ''}`;
+        card.onclick = () => selectClip(c.id);
+        card.innerHTML = `
+          <div class="media-card-img-wrap">
+            <img src="${c.img}" alt="${c.name}">
+            <span class="duration-badge">${c.dur}</span>
+            <button type="button" class="clip-check-btn ${c.checked ? 'checked' : ''}" aria-label="Include ${c.name}" onclick="event.stopPropagation(); toggleMediaCheck('${c.id}')">
+              ${c.checked ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+            </button>
+          </div>
+          <div class="media-card-footer">
+            <span class="media-card-title">${c.name}</span>
+            <span class="detected-pill">${c.detected}</span>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function selectClip(id) {
+      activeClipId = id;
+      const c = mediaClips.find(x => x.id === id);
+      if (c) document.getElementById('main-preview-img').src = c.img;
+      renderMedia();
+    }
+
+    function toggleMediaCheck(id) {
+      const c = mediaClips.find(x => x.id === id);
+      if (c) c.checked = !c.checked;
+      renderMedia();
+    }
+
+    function renderMoods() {
+      const grid = document.getElementById('mood-grid');
+      grid.innerHTML = '';
+      moodOptions.forEach(m => {
+        const active = selectedMoods.has(m);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `mood-chip ${active ? 'active' : ''}`;
+        btn.innerHTML = `${active ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}<span>${m}</span>`;
+        btn.onclick = () => {
+          if (selectedMoods.has(m)) selectedMoods.delete(m); else selectedMoods.add(m);
+          renderMoods();
+        };
+        grid.appendChild(btn);
+      });
+      const sum = document.getElementById('mood-selected-summary');
+      if (sum) sum.textContent = selectedMoods.size ? `Selected: ${Array.from(selectedMoods).join(', ')}` : 'No mood selected';
+    }
+
+    function clearMoods() {
+      selectedMoods.clear();
+      renderMoods();
+    }
+
+    function appendDirectionPrompt(text) {
+      const ta = document.getElementById('direction-textarea');
+      ta.value = ta.value.trim() ? `${ta.value.trim()} ${text}` : text;
+      ta.focus();
+    }
+
+    // Wide Interactive Emotional Arc Curve (960 x 220)
+    let peakX = 480;
+    let peakY = 52;
+    let isDraggingArc = false;
+
+    function updateArcCurve(x, y) {
+      peakX = Math.max(90, Math.min(870, x));
+      peakY = Math.max(24, Math.min(180, y));
+      const startY = 172;
+      const endY = 162;
+      const d = `M 0 ${startY} C ${Math.round(peakX * 0.45)} ${startY}, ${Math.round(peakX * 0.72)} ${peakY}, ${peakX} ${peakY} C ${Math.round(peakX + (960 - peakX) * 0.28)} ${peakY}, ${Math.round(peakX + (960 - peakX) * 0.6)} ${endY}, 960 ${endY}`;
+      document.getElementById('arc-main-path').setAttribute('d', d);
+      document.getElementById('arc-clip-path').setAttribute('d', `${d} L 960 220 L 0 220 Z`);
+      document.getElementById('arc-hatch-rect').setAttribute('width', String(peakX));
+      document.getElementById('arc-peak-line').setAttribute('x1', String(peakX));
+      document.getElementById('arc-peak-line').setAttribute('x2', String(peakX));
+      document.getElementById('arc-peak-dot').setAttribute('cx', String(peakX));
+      document.getElementById('arc-peak-dot').setAttribute('cy', String(peakY));
+      const sec = Math.round((peakX / 960) * 30);
+      const pct = Math.round(((190 - peakY) / 166) * 100);
+      document.getElementById('arc-readout').textContent = `Peak 00:${String(sec).padStart(2, '0')} · ${pct}%`;
+    }
+
+    function setArcPreset(preset, btn) {
+      btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (preset === 'gentle') updateArcCurve(690, 72);
+      else if (preset === 'midpoint') updateArcCurve(480, 52);
+      else updateArcCurve(260, 48);
+    }
+
+    const arcSvg = document.getElementById('arc-svg');
+    arcSvg.addEventListener('pointerdown', (e) => { isDraggingArc = true; const r = arcSvg.getBoundingClientRect(); updateArcCurve(((e.clientX - r.left) / r.width) * 960, ((e.clientY - r.top) / r.height) * 220); });
+    window.addEventListener('pointermove', (e) => { if (!isDraggingArc) return; const r = arcSvg.getBoundingClientRect(); updateArcCurve(((e.clientX - r.left) / r.width) * 960, ((e.clientY - r.top) / r.height) * 220); });
+    window.addEventListener('pointerup', () => { isDraggingArc = false; });
+
+    renderMedia();
+    renderMoods();
+  </script>
+
+
+</body></html>

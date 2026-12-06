@@ -1,0 +1,6 @@
+{
+  "name": "Tidal Bloom",
+  "description": "Collaborative rough cut and creative direction video editor with interactive emotional arc shaping and timeline assembly.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
