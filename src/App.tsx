@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProjectState, WorkspaceStage } from './types';
 import {
   INITIAL_CLIPS,
@@ -52,8 +52,20 @@ export default function App() {
   const [past, setPast] = useState<ProjectState[]>([]);
   const [future, setFuture] = useState<ProjectState[]>([]);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
+  const [viewport, setViewport] = useState({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1440,
+    height: typeof window !== 'undefined' ? window.innerHeight : 960,
+  });
   const hasLocalMutationRef = useRef(false);
   const skipFirstServerSyncRef = useRef(true);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Hydrate latest draft from Express backend when running against full-stack server
   useEffect(() => {
@@ -227,34 +239,49 @@ export default function App() {
     [handleUpdateProject]
   );
 
+  const scale = Math.min(viewport.width / 1440, viewport.height / 960);
+
   return (
-    <div className="flex min-h-screen w-full items-center justify-center overflow-auto bg-[#0b0b0f]">
-      <div className="relative h-[960px] w-[1440px] shrink-0 overflow-hidden bg-[#0b0b0f]">
-        {stage === 'detailed-edit' ? (
-          <DetailedEditWorkspace
-            project={project}
-            canUndo={past.length > 0}
-            canRedo={future.length > 0}
-            onUndo={handleUndo}
-            onRedo={handleRedo}
-            onBackToRoughCut={() => setStage('rough-cut')}
-            onUpdateProject={handleUpdateProject}
-            onAddFiles={handleAddFiles}
-            onRegenerateCut={() => handleGenerateRoughCut()}
-          />
-        ) : (
-          <RoughCutWorkspace
-            project={project}
-            saveStatus={saveStatus}
-            onSaveDraft={handleSaveDraft}
-            onUpdateProject={(updater) => handleUpdateProject(updater, true)}
-            onAddFiles={handleAddFiles}
-            onRestoreSampleClips={handleRestoreSampleClips}
-            onClearAllClips={handleClearAllClips}
-            onGenerateRoughCut={handleGenerateRoughCut}
-            onGoToDetailedEdit={() => setStage('detailed-edit')}
-          />
-        )}
+    <div className="flex h-screen w-screen items-center justify-center overflow-hidden bg-[#0b0b0f]">
+      <div
+        style={{ width: 1440 * scale, height: 960 * scale }}
+        className="relative shrink-0 overflow-hidden bg-[#0b0b0f]"
+      >
+        <div
+          style={{
+            width: 1440,
+            height: 960,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+          }}
+          className="relative overflow-hidden bg-[#0b0b0f]"
+        >
+          {stage === 'detailed-edit' ? (
+            <DetailedEditWorkspace
+              project={project}
+              canUndo={past.length > 0}
+              canRedo={future.length > 0}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              onBackToRoughCut={() => setStage('rough-cut')}
+              onUpdateProject={handleUpdateProject}
+              onAddFiles={handleAddFiles}
+              onRegenerateCut={() => handleGenerateRoughCut()}
+            />
+          ) : (
+            <RoughCutWorkspace
+              project={project}
+              saveStatus={saveStatus}
+              onSaveDraft={handleSaveDraft}
+              onUpdateProject={(updater) => handleUpdateProject(updater, true)}
+              onAddFiles={handleAddFiles}
+              onRestoreSampleClips={handleRestoreSampleClips}
+              onClearAllClips={handleClearAllClips}
+              onGenerateRoughCut={handleGenerateRoughCut}
+              onGoToDetailedEdit={() => setStage('detailed-edit')}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

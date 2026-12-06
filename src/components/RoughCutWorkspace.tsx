@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Film,
@@ -12,7 +12,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { AspectRatio, ClipOrderMode, MoodTag, PacingMode, ProjectState } from '../types';
+import type { AspectRatio, ClipOrderMode, MoodTag, ProjectState } from '../types';
 import { INITIAL_CLIPS, MOOD_OPTIONS, formatMMSS } from '../data/initialProject';
 import { MediaImage } from './MediaImage';
 
@@ -27,12 +27,6 @@ interface RoughCutWorkspaceProps {
   onGenerateRoughCut: (onDone?: () => void) => void;
   onGoToDetailedEdit: () => void;
 }
-
-const PACING_HELPERS: Record<PacingMode, string> = {
-  Slow: 'Longer shots with fewer cuts.',
-  Balanced: 'Steady rhythm with natural transitions.',
-  Fast: 'Quick cuts with energetic momentum.',
-};
 
 export function RoughCutWorkspace({
   project,
@@ -764,39 +758,6 @@ export function RoughCutWorkspace({
               </div>
             </div>
 
-            {/* Pacing */}
-            <div className="flex flex-col gap-2">
-              <div className="text-center text-[13px] font-medium text-[#c8c8d6]">Pacing</div>
-              <div className="grid grid-cols-3 gap-[5px] rounded-[10px] border border-white/[0.08] bg-[#0e0e13] p-1">
-                {(['Slow', 'Balanced', 'Fast'] as PacingMode[]).map((pace) => {
-                  const active = project.pacing === pace;
-                  return (
-                    <button
-                      key={pace}
-                      type="button"
-                      onClick={() =>
-                        onUpdateProject((prev) => ({
-                          ...prev,
-                          pacing: pace,
-                          hasUnappliedChanges: prev.isGenerated ? true : prev.hasUnappliedChanges,
-                        }))
-                      }
-                      className={`rounded-[7px] px-1.5 py-[7px] text-[12.5px] font-medium whitespace-nowrap transition-colors ${
-                        active
-                          ? 'border border-[#a78bfa]/45 bg-[#2b2448] text-white'
-                          : 'border border-transparent text-[#a4a4b4] hover:text-white'
-                      }`}
-                    >
-                      {pace}
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="text-center text-[12px] text-[#9e9eae]">
-                {PACING_HELPERS[project.pacing]}
-              </span>
-            </div>
-
             {/* Clip order */}
             <div className="flex flex-col gap-2">
               <div className="text-center text-[13px] font-medium text-[#c8c8d6]">Clip order</div>
@@ -858,7 +819,7 @@ export function RoughCutWorkspace({
 
             {/* Mood & direction */}
             <div className="flex flex-col gap-1.5">
-              <h2 className="text-center text-[16px] font-medium text-white">Mood &amp; direction</h2>
+              <h2 className="text-center text-[16px] font-medium text-white">Mood & direction</h2>
               <p className="text-center text-[13px] text-[#a2a2b2]">
                 How should the finished cut feel?
               </p>
