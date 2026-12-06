@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProjectState, WorkspaceStage } from './types';
 import {
   INITIAL_CLIPS,
@@ -8,10 +8,29 @@ import {
 } from './data/initialProject';
 import { RoughCutWorkspace } from './components/RoughCutWorkspace';
 import { DetailedEditWorkspace } from './components/DetailedEditWorkspace';
+import { fetchProjectDraft, saveProjectDraftToServer } from './api/projectClient';
 
 const STORAGE_KEY = 'tidal_bloom_draft_v1';
 
 const BUNDLED_IMAGE_BY_ID = new Map(INITIAL_CLIPS.map((clip) => [clip.id, clip.img]));
+
+function normalizeProjectAssets(parsed: ProjectState): ProjectState {
+  const normalizedClips = parsed.clips.map((c) => {
+    const bundledImg = BUNDLED_IMAGE_BY_ID.get(c.id);
+    return bundledImg ? { ...c, img: bundledImg } : c;
+  });
+  const normalizedSections = (parsed.sections ?? []).map((s) => {
+    const primaryImg = BUNDLED_IMAGE_BY_ID.get(s.clipId);
+    const secondaryImg = s.secondaryClipId ? BUNDLED_IMAGE_BY_ID.get(s.secondaryClipId) : undefined;
+    const thumbs = [primaryImg, secondaryImg].filter((t): t is string => Boolean(t));
+    return thumbs.length > 0 ? { ...s, thumbs } : s;
+  });
+  return {
+    ...parsed,
+    clips: normalizedClips,
+    sections: normalizedSections,
+  };
+}
 
 function loadInitialProject(): ProjectState {
   try {
@@ -19,21 +38,7 @@ function loadInitialProject(): ProjectState {
     if (!raw) return INITIAL_PROJECT_STATE;
     const parsed = JSON.parse(raw) as ProjectState;
     if (parsed && Array.isArray(parsed.clips)) {
-      const normalizedClips = parsed.clips.map((c) => {
-        const bundledImg = BUNDLED_IMAGE_BY_ID.get(c.id);
-        return bundledImg ? { ...c, img: bundledImg } : c;
-      });
-      const normalizedSections = (parsed.sections ?? []).map((s) => {
-        const primaryImg = BUNDLED_IMAGE_BY_ID.get(s.clipId);
-        const secondaryImg = s.secondaryClipId ? BUNDLED_IMAGE_BY_ID.get(s.secondaryClipId) : undefined;
-        const thumbs = [primaryImg, secondaryImg].filter((t): t is string => Boolean(t));
-        return thumbs.length > 0 ? { ...s, thumbs } : s;
-      });
-      return {
-        ...parsed,
-        clips: normalizedClips,
-        sections: normalizedSections,
-      };
+      return normalizeProjectAssets(parsed);
     }
   } catch {
     // ignore corrupted local storage
@@ -47,8 +52,23 @@ export default function App() {
   const [past, setPast] = useState<ProjectState[]>([]);
   const [future, setFuture] = useState<ProjectState[]>([]);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
+  const hasLocalMutationRef = useRef(false);
+  const skipFirstServerSyncRef = useRef(true);
 
-  // Auto-save draft silently to localStorage whenever project updates
+  // Hydrate latest draft from Express backend when running against full-stack server
+  useEffect(() => {
+    let cancelled = false;
+    void fetchProjectDraft().then((serverDraft) => {
+      if (cancelled || !serverDraft || hasLocalMutationRef.current) return;
+      skipFirstServerSyncRef.current = true;
+      setProject(normalizeProjectAssets(serverDraft));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Auto-save draft silently to localStorage and debounce-sync to Express backend
   useEffect(() => {
     try {
       const serializable: ProjectState = {
@@ -59,6 +79,19 @@ export default function App() {
     } catch {
       // ignore storage quota errors
     }
+
+    if (skipFirstServerSyncRef.current) {
+      skipFirstServerSyncRef.current = false;
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void saveProjectDraftToServer(project);
+    }, 500);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [project]);
 
   const handleSaveDraft = useCallback(() => {
@@ -72,11 +105,14 @@ export default function App() {
     } catch {
       // ignore
     }
-    window.setTimeout(() => setSaveStatus('saved'), 550);
+    void saveProjectDraftToServer(project).finally(() => {
+      window.setTimeout(() => setSaveStatus('saved'), 350);
+    });
   }, [project]);
 
   const handleUpdateProject = useCallback(
     (updater: (prev: ProjectState) => ProjectState, recordHistory = true) => {
+      hasLocalMutationRef.current = true;
       setProject((prev) => {
         const next = updater(prev);
         if (recordHistory && next !== prev) {
@@ -90,6 +126,7 @@ export default function App() {
   );
 
   const handleUndo = useCallback(() => {
+    hasLocalMutationRef.current = true;
     setPast((p) => {
       if (p.length === 0) return p;
       const previous = p[p.length - 1];
@@ -100,6 +137,7 @@ export default function App() {
   }, [project]);
 
   const handleRedo = useCallback(() => {
+    hasLocalMutationRef.current = true;
     setFuture((f) => {
       if (f.length === 0) return f;
       const nextState = f[0];

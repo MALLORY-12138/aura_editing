@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const devUrl = 'http://127.0.0.1:3000';
+const devHealthUrl = `${devUrl}/api/health`;
 const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const electronBin = path.join(
   rootDir,
@@ -23,14 +24,14 @@ function waitForServer(url, timeoutMs = 30000) {
         if (res.statusCode && res.statusCode < 500) {
           resolve();
         } else if (Date.now() - start >= timeoutMs) {
-          reject(new Error(`Timed out waiting for Vite dev server at ${url}`));
+          reject(new Error(`Timed out waiting for server at ${url}`));
         } else {
           setTimeout(check, 250);
         }
       });
       req.on('error', () => {
         if (Date.now() - start >= timeoutMs) {
-          reject(new Error(`Timed out waiting for Vite dev server at ${url}`));
+          reject(new Error(`Timed out waiting for server at ${url}`));
         } else {
           setTimeout(check, 250);
         }
@@ -68,7 +69,7 @@ viteProcess.on('exit', (code) => {
 });
 
 try {
-  await waitForServer(devUrl);
+  await waitForServer(devHealthUrl);
   electronProcess = spawn(electronBin, ['.'], {
     cwd: rootDir,
     stdio: 'inherit',
