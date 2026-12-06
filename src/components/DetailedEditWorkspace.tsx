@@ -105,9 +105,13 @@ export function DetailedEditWorkspace({
   }, [isPlaying, isLooping, totalDur]);
 
   useEffect(() => {
-    const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   // Determine active clip based on selected clip or section
@@ -220,12 +224,7 @@ export function DetailedEditWorkspace({
   };
 
   const toggleFullscreen = () => {
-    if (!previewContainerRef.current) return;
-    if (!document.fullscreenElement) {
-      previewContainerRef.current.requestFullscreen?.().catch(() => {});
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-    }
+    setIsFullscreen((f) => !f);
   };
 
   const progressPct = Math.max(0, Math.min(100, (playheadSec / totalDur) * 100));
@@ -269,7 +268,7 @@ export function DetailedEditWorkspace({
       : 73;
 
   return (
-    <div className="flex h-screen w-screen flex-col gap-[10px] overflow-hidden bg-[#0b0b0f] p-[10px] text-[#f4f4f8]">
+    <div className="flex h-full w-full flex-col gap-[10px] overflow-hidden bg-[#0b0b0f] p-[10px] text-[#f4f4f8]">
       <input
         ref={fileInputRef}
         type="file"
@@ -319,7 +318,7 @@ export function DetailedEditWorkspace({
           </button>
         </div>
 
-        <div className="hidden md:flex items-center gap-2.5 text-[13.5px] text-[#a6a6b6] whitespace-nowrap">
+        <div className="flex items-center gap-2.5 text-[13.5px] text-[#a6a6b6] whitespace-nowrap">
           <span className="font-medium text-white">{project.title}</span>
           <span aria-hidden="true">·</span>
           <span>Detailed edit</span>
@@ -355,11 +354,11 @@ export function DetailedEditWorkspace({
       </header>
 
       {/* MAIN WORKSPACE GRID */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-[10px] lg:grid-cols-[300px_minmax(0,1fr)_336px] xl:grid-cols-[340px_minmax(0,1fr)_359px] lg:grid-rows-[minmax(0,1fr)_330px] xl:grid-rows-[minmax(0,1fr)_360px]">
+      <div className="grid min-h-0 flex-1 grid-cols-[340px_minmax(0,1fr)_359px] grid-rows-[minmax(0,1fr)_360px] gap-[10px]">
         {/* LEFT MEDIA LIBRARY */}
         <aside
           aria-label="Project media"
-          className="flex min-h-0 flex-col gap-3 overflow-hidden rounded-[18px] border border-white/[0.065] bg-[#141419] px-[18px] pt-4 pb-3.5 lg:col-start-1 lg:row-start-1"
+          className="col-start-1 row-start-1 flex min-h-0 flex-col gap-3 overflow-hidden rounded-[18px] border border-white/[0.065] bg-[#141419] px-[18px] pt-4 pb-3.5"
         >
           <div className="flex items-center justify-between gap-2.5">
             <h1 className="text-[20px] font-normal tracking-[-0.02em] text-[#f5f5f8]">
@@ -518,7 +517,11 @@ export function DetailedEditWorkspace({
         <section
           ref={previewContainerRef}
           aria-label="Video preview"
-          className="relative min-h-[280px] overflow-hidden rounded-[18px] border border-white/[0.07] bg-[#111519] lg:col-start-2 lg:row-start-1"
+          className={
+            isFullscreen
+              ? 'absolute inset-[10px] z-40 overflow-hidden rounded-[18px] border border-white/[0.14] bg-[#111519] shadow-2xl'
+              : 'relative min-h-[280px] overflow-hidden rounded-[18px] border border-white/[0.07] bg-[#111519] col-start-2 row-start-1'
+          }
         >
           {activeClip?.videoUrl ? (
             <video
@@ -582,7 +585,7 @@ export function DetailedEditWorkspace({
             </div>
 
             {/* Group 2: Loop, Skip Backward, Skip Forward */}
-            <div className="hidden sm:flex h-11 items-center gap-3 rounded-[12px] border border-white/[0.14] bg-[#1a1a22]/80 px-3.5 text-[#f2f2f7] backdrop-blur-sm">
+            <div className="flex h-11 items-center gap-3 rounded-[12px] border border-white/[0.14] bg-[#1a1a22]/80 px-3.5 text-[#f2f2f7] backdrop-blur-sm">
               <button
                 type="button"
                 aria-label="Toggle loop"
@@ -676,7 +679,7 @@ export function DetailedEditWorkspace({
         {timelineCollapsed ? (
           <section
             aria-label="Mood presets and emotional arc"
-            className="flex min-h-0 flex-col gap-[10px] lg:col-span-2 lg:col-start-1 lg:row-start-2"
+            className="col-span-2 col-start-1 row-start-2 flex min-h-0 flex-col gap-[10px]"
           >
             {/* Collapse / Switch Header Bar */}
             <div className="flex h-[46px] shrink-0 items-center justify-between rounded-[18px] border border-white/[0.065] bg-[#141419] px-[18px]">
@@ -695,7 +698,7 @@ export function DetailedEditWorkspace({
             </div>
 
             {/* Side-by-side Mood Presets + Wide Emotional Arc */}
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-[10px] md:grid-cols-[360px_1fr] xl:grid-cols-[430px_1fr]">
+            <div className="grid min-h-0 flex-1 grid-cols-[430px_1fr] gap-[10px]">
               {/* Left: Mood presets */}
               <div className="flex h-full flex-col justify-between rounded-[18px] border border-white/[0.065] bg-[#141419] p-[18px]">
                 <div className="flex flex-col gap-3">
@@ -759,7 +762,7 @@ export function DetailedEditWorkspace({
         ) : (
           <section
             aria-label="Story outline"
-            className="flex min-h-0 flex-col gap-[10px] lg:col-span-2 lg:col-start-1 lg:row-start-2"
+            className="col-span-2 col-start-1 row-start-2 flex min-h-0 flex-col gap-[10px]"
           >
             {/* Ruler Row */}
             <div className="grid h-[58px] shrink-0 grid-cols-[152px_1fr] gap-[10px]">
@@ -775,7 +778,7 @@ export function DetailedEditWorkspace({
                         {formatMMSS(mark)}
                       </span>
                       {idx < rulerMarks.length - 1 && (
-                        <span className="hidden xl:inline-flex items-center gap-2.5 px-1">
+                        <span className="inline-flex items-center gap-2.5 px-1">
                           <i className="block h-[3px] w-[3px] rounded-full bg-[#5c5c69]" />
                           <i className="block h-[3px] w-[3px] rounded-full bg-[#5c5c69]" />
                           <i className="block h-[3px] w-[3px] rounded-full bg-[#5c5c69]" />
@@ -935,7 +938,7 @@ export function DetailedEditWorkspace({
                               key={frameIdx}
                               src={primaryClip?.img ?? ''}
                               alt={primaryClip?.shortName ?? 'Selected clip frame'}
-                              className="h-[68px] w-[78px] xl:w-[104px] rounded-[6px] object-cover"
+                              className="h-[68px] w-[96px] rounded-[6px] object-cover"
                               style={{
                                 objectPosition:
                                   frameIdx === 1 ? '65% center' : frameIdx === 2 ? '35% center' : 'center',
@@ -957,12 +960,12 @@ export function DetailedEditWorkspace({
                         <MediaImage
                           src={primaryClip?.img ?? ''}
                           alt={primaryClip?.shortName ?? 'Clip'}
-                          className="h-full w-[96px] xl:w-[128px] object-cover"
+                          className="h-full w-[116px] object-cover"
                         />
                         <MediaImage
                           src={secondaryClip?.img ?? primaryClip?.img ?? ''}
                           alt={secondaryClip?.shortName ?? 'Clip'}
-                          className="h-full w-[96px] xl:w-[128px] object-cover"
+                          className="h-full w-[116px] object-cover"
                         />
                       </button>
                     );
@@ -1015,7 +1018,7 @@ export function DetailedEditWorkspace({
         )}
 
         {/* RIGHT INSPECTOR COLUMN */}
-        <aside className="flex min-h-0 flex-col gap-[10px] lg:col-start-3 lg:row-span-2 lg:row-start-1">
+        <aside className="col-start-3 row-span-2 row-start-1 flex min-h-0 flex-col gap-[10px]">
           {timelineCollapsed ? (
             /* EXPANDED CREATIVE DIRECTION DIALOG */
             <div className="flex flex-1 flex-col justify-between gap-3 overflow-hidden rounded-[18px] border border-white/[0.065] bg-gradient-to-b from-[#141419] via-[#1d1826] to-[#1c1f29] p-[18px]">
@@ -1164,23 +1167,23 @@ export function DetailedEditWorkspace({
               />
 
               {/* Card 3: Creative direction */}
-              <div className="flex min-h-0 flex-1 flex-col justify-between gap-2.5 overflow-y-auto rounded-[18px] border border-white/[0.065] bg-gradient-to-b from-[#141419] via-[#1d1826] to-[#1c1f29] p-[18px]">
+              <div className="flex min-h-0 flex-1 flex-col justify-between gap-2 overflow-hidden rounded-[18px] border border-white/[0.065] bg-gradient-to-b from-[#141419] via-[#1d1826] to-[#1c1f29] p-4">
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="font-medium text-[#a78bfa]">Creative direction</span>
                   <span className="text-[#9e9eae]">{project.title}</span>
                 </div>
 
-                <div className="text-[21px] leading-[1.25] font-normal tracking-[-0.02em] text-[#f5f5f8]">
+                <div className="text-[20px] leading-[1.2] font-normal tracking-[-0.02em] text-[#f5f5f8]">
                   How should this cut feel?
                 </div>
 
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1.5">
                   <button
                     type="button"
                     onClick={() =>
                       appendDirectionPrompt('Start with a quiet descent beneath the surface.')
                     }
-                    className="flex w-full items-center gap-2.5 rounded-[12px] border border-white/[0.09] bg-white/[0.035] px-3 py-2 text-left transition-colors hover:border-[#a78bfa]/35 hover:bg-[#a78bfa]/[0.09]"
+                    className="flex w-full items-center gap-2.5 rounded-[11px] border border-white/[0.09] bg-white/[0.035] px-2.5 py-1.5 text-left transition-colors hover:border-[#a78bfa]/35 hover:bg-[#a78bfa]/[0.09]"
                   >
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.1] bg-white/[0.05] text-[#d6d6e2]">
                       <Plus className="h-3.5 w-3.5" />
@@ -1193,7 +1196,7 @@ export function DetailedEditWorkspace({
                     onClick={() =>
                       appendDirectionPrompt('Let the first jellyfish bring a moment of wonder.')
                     }
-                    className="flex w-full items-center gap-2.5 rounded-[12px] border border-white/[0.09] bg-white/[0.035] px-3 py-2 text-left transition-colors hover:border-[#a78bfa]/35 hover:bg-[#a78bfa]/[0.09]"
+                    className="flex w-full items-center gap-2.5 rounded-[11px] border border-white/[0.09] bg-white/[0.035] px-2.5 py-1.5 text-left transition-colors hover:border-[#a78bfa]/35 hover:bg-[#a78bfa]/[0.09]"
                   >
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.1] bg-white/[0.05] text-[#d6d6e2]">
                       <Zap className="h-3.5 w-3.5" />
@@ -1204,7 +1207,7 @@ export function DetailedEditWorkspace({
                   <button
                     type="button"
                     onClick={() => appendDirectionPrompt('Then settle into a calm ending.')}
-                    className="flex w-full items-center gap-2.5 rounded-[12px] border border-white/[0.09] bg-white/[0.035] px-3 py-2 text-left transition-colors hover:border-[#a78bfa]/35 hover:bg-[#a78bfa]/[0.09]"
+                    className="flex w-full items-center gap-2.5 rounded-[11px] border border-white/[0.09] bg-white/[0.035] px-2.5 py-1.5 text-left transition-colors hover:border-[#a78bfa]/35 hover:bg-[#a78bfa]/[0.09]"
                   >
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.1] bg-white/[0.05] text-[#d6d6e2]">
                       <Minus className="h-3.5 w-3.5" />
@@ -1213,19 +1216,19 @@ export function DetailedEditWorkspace({
                   </button>
                 </div>
 
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-2">
                   <textarea
                     aria-label="Creative direction notes"
                     value={project.directionNotes}
                     onChange={(e) =>
                       onUpdateProject((prev) => ({ ...prev, directionNotes: e.target.value }), false)
                     }
-                    className="min-h-[82px] w-full resize-none rounded-[12px] border border-white/[0.14] bg-white/[0.04] px-3 py-2 text-[13px] leading-[1.45] text-[#f2f2f8]"
+                    className="min-h-[70px] w-full resize-none rounded-[12px] border border-white/[0.14] bg-white/[0.04] px-3 py-2 text-[13px] leading-[1.4] text-[#f2f2f8]"
                   />
                   <button
                     type="button"
                     onClick={handleGenerateClick}
-                    className="h-[42px] w-full rounded-[11px] border border-[#c4b5fd]/35 bg-[#6d28d9] text-[14px] font-medium text-white transition-colors hover:bg-[#5b21b6]"
+                    className="h-[40px] w-full rounded-[11px] border border-[#c4b5fd]/35 bg-[#6d28d9] text-[14px] font-medium text-white transition-colors hover:bg-[#5b21b6]"
                   >
                     {cutUpdatedFlash
                       ? 'Rough cut updated'

@@ -11,13 +11,29 @@ import { DetailedEditWorkspace } from './components/DetailedEditWorkspace';
 
 const STORAGE_KEY = 'tidal_bloom_draft_v1';
 
+const BUNDLED_IMAGE_BY_ID = new Map(INITIAL_CLIPS.map((clip) => [clip.id, clip.img]));
+
 function loadInitialProject(): ProjectState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_PROJECT_STATE;
     const parsed = JSON.parse(raw) as ProjectState;
     if (parsed && Array.isArray(parsed.clips)) {
-      return parsed;
+      const normalizedClips = parsed.clips.map((c) => {
+        const bundledImg = BUNDLED_IMAGE_BY_ID.get(c.id);
+        return bundledImg ? { ...c, img: bundledImg } : c;
+      });
+      const normalizedSections = (parsed.sections ?? []).map((s) => {
+        const primaryImg = BUNDLED_IMAGE_BY_ID.get(s.clipId);
+        const secondaryImg = s.secondaryClipId ? BUNDLED_IMAGE_BY_ID.get(s.secondaryClipId) : undefined;
+        const thumbs = [primaryImg, secondaryImg].filter((t): t is string => Boolean(t));
+        return thumbs.length > 0 ? { ...s, thumbs } : s;
+      });
+      return {
+        ...parsed,
+        clips: normalizedClips,
+        sections: normalizedSections,
+      };
     }
   } catch {
     // ignore corrupted local storage
@@ -173,33 +189,35 @@ export default function App() {
     [handleUpdateProject]
   );
 
-  if (stage === 'detailed-edit') {
-    return (
-      <DetailedEditWorkspace
-        project={project}
-        canUndo={past.length > 0}
-        canRedo={future.length > 0}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-        onBackToRoughCut={() => setStage('rough-cut')}
-        onUpdateProject={handleUpdateProject}
-        onAddFiles={handleAddFiles}
-        onRegenerateCut={() => handleGenerateRoughCut()}
-      />
-    );
-  }
-
   return (
-    <RoughCutWorkspace
-      project={project}
-      saveStatus={saveStatus}
-      onSaveDraft={handleSaveDraft}
-      onUpdateProject={(updater) => handleUpdateProject(updater, true)}
-      onAddFiles={handleAddFiles}
-      onRestoreSampleClips={handleRestoreSampleClips}
-      onClearAllClips={handleClearAllClips}
-      onGenerateRoughCut={handleGenerateRoughCut}
-      onGoToDetailedEdit={() => setStage('detailed-edit')}
-    />
+    <div className="flex min-h-screen w-full items-center justify-center overflow-auto bg-[#0b0b0f]">
+      <div className="relative h-[960px] w-[1440px] shrink-0 overflow-hidden bg-[#0b0b0f]">
+        {stage === 'detailed-edit' ? (
+          <DetailedEditWorkspace
+            project={project}
+            canUndo={past.length > 0}
+            canRedo={future.length > 0}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            onBackToRoughCut={() => setStage('rough-cut')}
+            onUpdateProject={handleUpdateProject}
+            onAddFiles={handleAddFiles}
+            onRegenerateCut={() => handleGenerateRoughCut()}
+          />
+        ) : (
+          <RoughCutWorkspace
+            project={project}
+            saveStatus={saveStatus}
+            onSaveDraft={handleSaveDraft}
+            onUpdateProject={(updater) => handleUpdateProject(updater, true)}
+            onAddFiles={handleAddFiles}
+            onRestoreSampleClips={handleRestoreSampleClips}
+            onClearAllClips={handleClearAllClips}
+            onGenerateRoughCut={handleGenerateRoughCut}
+            onGoToDetailedEdit={() => setStage('detailed-edit')}
+          />
+        )}
+      </div>
+    </div>
   );
 }

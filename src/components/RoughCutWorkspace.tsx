@@ -119,11 +119,13 @@ export function RoughCutWorkspace({
   }, [isPlaying, isMuted, project.keepSourceAudio, displayClip?.videoUrl]);
 
   useEffect(() => {
-    const handleFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreen(false);
+      }
     };
-    document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   useEffect(() => {
@@ -181,18 +183,13 @@ export function RoughCutWorkspace({
   };
 
   const toggleFullscreen = () => {
-    if (!stageRef.current) return;
-    if (!document.fullscreenElement) {
-      stageRef.current.requestFullscreen?.().catch(() => {});
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-    }
+    setIsFullscreen((f) => !f);
   };
 
   const dropzoneVisible = isEmpty || showDropzone;
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#141419] text-[#f4f4f8]">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-[#141419] text-[#f4f4f8]">
       {/* Hidden native file input */}
       <input
         ref={fileInputRef}
@@ -207,7 +204,7 @@ export function RoughCutWorkspace({
       />
 
       {/* TOP PROJECT BAR */}
-      <header className="flex h-[74px] shrink-0 items-center justify-between border-b border-white/[0.08] px-6 lg:px-7">
+      <header className="flex h-[74px] shrink-0 items-center justify-between border-b border-white/[0.08] px-7">
         <div className="flex items-center gap-3.5">
           <span className="text-[18px] font-medium tracking-[-0.01em] text-white whitespace-nowrap shrink-0">
             {project.title}
@@ -262,11 +259,11 @@ export function RoughCutWorkspace({
       </header>
 
       {/* MAIN 3-COLUMN WORKSPACE */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[310px_minmax(0,1fr)_370px] xl:grid-cols-[340px_minmax(0,1fr)_390px]">
+      <div className="grid min-h-0 flex-1 grid-cols-[340px_minmax(0,1fr)_390px]">
         {/* LEFT: MEDIA PANEL */}
         <aside
           aria-label="Media list"
-          className="flex min-h-0 flex-col gap-3 border-b border-white/[0.08] p-[18px] lg:border-r lg:border-b-0"
+          className="flex min-h-0 flex-col gap-3 border-r border-white/[0.08] p-[18px]"
         >
           <div className="flex items-center justify-center gap-2">
             <button
@@ -467,7 +464,7 @@ export function RoughCutWorkspace({
         {/* CENTER: VIDEO PREVIEW */}
         <section
           aria-label="Video preview"
-          className="flex min-h-0 flex-col justify-center gap-3.5 border-b border-white/[0.08] p-5 lg:border-r lg:border-b-0 lg:p-6"
+          className="flex min-h-0 flex-col justify-center gap-3.5 border-r border-white/[0.08] p-6"
         >
           {project.isGenerated && !isEmpty && (
             <div className="flex items-center justify-center">
@@ -534,7 +531,11 @@ export function RoughCutWorkspace({
 
           <div
             ref={stageRef}
-            className="relative aspect-video w-full overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#0c1014]"
+            className={
+              isFullscreen
+                ? 'absolute inset-4 z-40 overflow-hidden rounded-[18px] border border-white/[0.14] bg-[#0c1014] shadow-2xl'
+                : 'relative aspect-video w-full overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#0c1014]'
+            }
           >
             {isEmpty ? (
               <div className="flex h-full w-full flex-col items-center justify-center gap-3.5 bg-[radial-gradient(circle_at_50%_45%,rgba(167,139,250,0.06)_0%,rgba(12,16,20,0)_65%)] p-8 text-center">
@@ -659,7 +660,7 @@ export function RoughCutWorkspace({
 
         {/* RIGHT: CUT SETTINGS & MOOD */}
         <aside aria-label="Cut settings" className="flex min-h-0 flex-col overflow-hidden">
-          <div className="flex flex-1 flex-col gap-[18px] overflow-y-auto px-[22px] py-5">
+          <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-[22px] py-4">
             <h2 className="text-center text-[16px] font-medium text-white">Cut settings</h2>
 
             {/* Target duration */}

@@ -1,4 +1,8 @@
 import type { ArcPreset, ArcState, ClipOrderMode, MediaClip, MoodTag, PacingMode, ProjectState, StorySection } from '../types';
+import beneathSurfaceImg from '../assets/images/tidal_beneath_surface_1796541930708.jpg';
+import amongJelliesImg from '../assets/images/tidal_among_jellies_1796541931879.jpg';
+import driftingFigureImg from '../assets/images/tidal_drifting_figure_1796541931953.jpg';
+import lastLightImg from '../assets/images/tidal_last_light_1796541932827.jpg';
 
 export const MOOD_OPTIONS: MoodTag[] = [
   'Calm',
@@ -16,7 +20,7 @@ export const INITIAL_CLIPS: MediaClip[] = [
     shortName: 'Beneath the Surface',
     durationSec: 42,
     durationStr: '00:42',
-    img: '/src/assets/images/tidal_beneath_surface_1796541930708.jpg',
+    img: beneathSurfaceImg,
     detectedMood: 'Detected · Calm',
     checked: true,
   },
@@ -26,7 +30,7 @@ export const INITIAL_CLIPS: MediaClip[] = [
     shortName: 'Among the Jellies',
     durationSec: 58,
     durationStr: '00:58',
-    img: '/src/assets/images/tidal_among_jellies_1796541931879.jpg',
+    img: amongJelliesImg,
     detectedMood: 'Detected · Wonder',
     checked: true,
   },
@@ -36,7 +40,7 @@ export const INITIAL_CLIPS: MediaClip[] = [
     shortName: 'Drifting Figure',
     durationSec: 64,
     durationStr: '01:04',
-    img: '/src/assets/images/tidal_drifting_figure_1796541931953.jpg',
+    img: driftingFigureImg,
     detectedMood: 'Detected · Dreamy',
     checked: true,
   },
@@ -46,7 +50,7 @@ export const INITIAL_CLIPS: MediaClip[] = [
     shortName: 'Last Light',
     durationSec: 42,
     durationStr: '00:42',
-    img: '/src/assets/images/tidal_last_light_1796541932827.jpg',
+    img: lastLightImg,
     detectedMood: 'Detected · Quiet',
     checked: true,
   },

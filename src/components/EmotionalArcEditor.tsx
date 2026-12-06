@@ -69,8 +69,8 @@ export function EmotionalArcEditor({
 
   return (
     <div
-      className={`flex flex-col overflow-hidden rounded-[18px] border border-white/[0.065] bg-[#141419] pt-[18px] ${
-        variant === 'wide' ? 'h-full flex-1 gap-[10px]' : 'h-[290px] shrink-0 gap-[10px]'
+      className={`flex flex-col overflow-hidden rounded-[18px] border border-white/[0.065] bg-[#141419] pt-[16px] ${
+        variant === 'wide' ? 'h-full flex-1 gap-[10px]' : 'h-[272px] shrink-0 gap-[8px]'
       }`}
     >
       <div className="flex flex-col gap-2 px-[18px]">
